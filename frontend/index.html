@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تحلیل بورس ایران</title>
+  <meta name="description" content="مروری ساده بر وضعیت شاخص کل، نمادهای پرمعامله و نکات تحلیلی بازار سرمایه ایران." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: hsl(40 30% 97%);
+      --surface: hsl(0 0% 100%);
+      --ink: hsl(200 25% 14%);
+      --muted: hsl(200 10% 42%);
+      --line: hsl(40 15% 88%);
+      --brand: hsl(162 55% 28%);
+      --brand-soft: hsl(162 40% 94%);
+      --up: hsl(150 60% 32%);
+      --down: hsl(4 65% 48%);
+      --radius: 14px;
+      --shadow: 0 1px 2px hsl(200 20% 20% / .05), 0 8px 24px -12px hsl(200 20% 20% / .15);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Vazirmatn", Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.8;
+    }
+    .container { width: min(1040px, 92%); margin-inline: auto; }
+
+    header {
+      background: linear-gradient(160deg, hsl(162 55% 22%), hsl(175 45% 30%));
+      color: #fff;
+      padding: 56px 0 88px;
+    }
+    header h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 800; letter-spacing: -0.01em; line-height: 1.4; }
+    header p { margin-top: 8px; opacity: .85; max-width: 560px; }
+    .date { font-size: .9rem; opacity: .7; margin-top: 14px; }
+
+    main { margin-top: -56px; padding-bottom: 48px; }
+    section { margin-bottom: 28px; }
+    h2 { font-size: 1.15rem; font-weight: 700; margin-bottom: 14px; }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 22px;
+    }
+
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+    .stat { transition: transform .2s ease, box-shadow .2s ease; }
+    .stat:hover { transform: translateY(-3px); box-shadow: 0 14px 30px -14px hsl(200 20% 20% / .3); }
+    .stat .label { color: var(--muted); font-size: .9rem; }
+    .stat .value { font-size: 1.6rem; font-weight: 800; margin-top: 4px; }
+    .stat .change { font-size: .9rem; font-weight: 500; }
+    .up { color: var(--up); }
+    .down { color: var(--down); }
+
+    .chart-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+    .tabs { display: flex; gap: 6px; background: var(--bg); padding: 4px; border-radius: 10px; }
+    .tabs button {
+      font: inherit; font-size: .85rem; border: 0; background: transparent; color: var(--muted);
+      padding: 4px 14px; border-radius: 8px; cursor: pointer; transition: background .2s, color .2s;
+    }
+    .tabs button:hover { color: var(--ink); }
+    .tabs button.active { background: var(--surface); color: var(--brand); font-weight: 700; box-shadow: var(--shadow); }
+    svg { width: 100%; height: 240px; display: block; }
+    #chart-line { transition: d .5s ease; }
+
+    table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+    th, td { padding: 12px 10px; text-align: right; border-bottom: 1px solid var(--line); }
+    th { color: var(--muted); font-weight: 500; font-size: .85rem; }
+    tbody tr { transition: background .15s; }
+    tbody tr:hover { background: var(--brand-soft); }
+    tbody tr:last-child td { border-bottom: 0; }
+    .symbol { font-weight: 700; }
+    .table-wrap { overflow-x: auto; }
+
+    .notes { list-style: none; display: grid; gap: 12px; }
+    .notes li { padding-inline-start: 18px; position: relative; }
+    .notes li::before {
+      content: ""; position: absolute; right: 0; top: .75em;
+      width: 7px; height: 7px; border-radius: 50%; background: var(--brand);
+    }
+
+
+    .fund-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px; }
+    .fund-field { display:grid; gap:5px; }
+    .fund-field label { color:var(--muted); font-size:.86rem; }
+    .fund-field input, .fund-field select { width:100%; border:1px solid var(--line); border-radius:9px; padding:10px 11px; background:#fff; color:var(--ink); font:inherit; min-width:0; }
+    .fund-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; }
+    .fund-actions button { border:0; border-radius:9px; padding:10px 17px; font:inherit; cursor:pointer; }
+    .fund-actions .primary { background:var(--brand); color:#fff; }
+    .fund-actions .secondary { background:var(--brand-soft); color:var(--brand); }
+    .fund-results { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:10px; margin-top:18px; }
+    .fund-result { background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:12px; }
+    .fund-result .k { color:var(--muted); font-size:.82rem; }
+    .fund-result .v { font-size:1.25rem; font-weight:800; margin-top:3px; direction:ltr; text-align:right; }
+    .fund-result .hint { font-size:.78rem; color:var(--muted); margin-top:3px; }
+    .fund-note { margin-top:14px; padding:12px 14px; background:var(--brand-soft); border-radius:10px; font-size:.88rem; }
+    .fund-analysis { margin-top:14px; padding:14px; border:1px solid var(--line); border-radius:10px; }
+    .fund-analysis ul { padding-right:20px; display:grid; gap:7px; }
+    .comparison-wrap { overflow-x:auto; margin-top:18px; }
+    .comparison-wrap table { min-width:680px; }
+    .empty { color:var(--muted); font-size:.9rem; }
+    @media(max-width:560px) { .card { padding:17px; } .fund-actions button { flex:1; } }
+
+
+    .source-panel { border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; background:linear-gradient(180deg,#fff,var(--bg)); }
+    .source-row { display:flex; gap:10px; flex-wrap:wrap; align-items:end; }
+    .source-row .fund-field { flex:1; min-width:220px; }
+    .source-row button { border:0; border-radius:9px; padding:10px 16px; font:inherit; cursor:pointer; background:var(--brand); color:white; }
+    .source-status { margin-top:10px; font-size:.88rem; color:var(--muted); }
+    .source-status.ok { color:var(--up); } .source-status.err { color:var(--down); }
+    .filing-list { display:grid; gap:8px; margin-top:12px; }
+    .filing-item { display:flex; justify-content:space-between; gap:12px; align-items:center; border:1px solid var(--line); padding:10px 12px; border-radius:9px; background:#fff; }
+    .filing-item a { color:var(--brand); text-decoration:none; font-weight:700; white-space:nowrap; }
+    .source-badge { font-size:.75rem; background:var(--brand-soft); color:var(--brand); padding:2px 8px; border-radius:20px; }
+    @media(max-width:560px){.filing-item{align-items:flex-start; flex-direction:column}}
+
+    .disclaimer { font-size: .85rem; color: var(--muted); background: var(--brand-soft); border-radius: 10px; padding: 12px 16px; }
+    footer { text-align: center; color: var(--muted); font-size: .85rem; padding: 24px 0 40px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <h1>تحلیل بورس ایران</h1>
+      <p>مروری ساده بر وضعیت شاخص کل، نمادهای پرمعامله و نکات کلیدی بازار سرمایه.</p>
+      <div class="date" id="today"></div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="stats" aria-label="خلاصه بازار"><p class="disclaimer" style="grid-column:1/-1">توجه: ارقام شاخص، ارزش معاملات، ورود پول، نمودار و جدول نمادها در این نسخه نمایشی هستند و از API زنده دریافت نمی‌شوند.</p>
+      <div class="card stat">
+        <div class="label">شاخص کل</div>
+        <div class="value" data-num="2485300">۰</div>
+        <div class="change up">▲ ۱٫۲۴٪</div>
+      </div>
+      <div class="card stat">
+        <div class="label">شاخص هم‌وزن</div>
+        <div class="value" data-num="812450">۰</div>
+        <div class="change down">▼ ۰٫۳۸٪</div>
+      </div>
+      <div class="card stat">
+        <div class="label">ارزش معاملات (میلیارد تومان)</div>
+        <div class="value" data-num="6820">۰</div>
+        <div class="change up">▲ ۸٫۵٪</div>
+      </div>
+      <div class="card stat">
+        <div class="label">ورود پول حقیقی (میلیارد تومان)</div>
+        <div class="value" data-num="-215">۰</div>
+        <div class="change down">خروج پول</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="chart-head">
+        <h2 style="margin:0">روند شاخص کل <span class="source-badge">داده نمایشی</span></h2>
+        <div class="tabs" role="tablist">
+          <button id="tab-week" class="active" data-range="week">هفته</button>
+          <button id="tab-month" data-range="month">ماه</button>
+          <button id="tab-year" data-range="year">سال</button>
+        </div>
+      </div>
+      <svg viewBox="0 0 600 240" preserveAspectRatio="none" aria-label="نمودار شاخص کل">
+        <defs>
+          <linearGradient id="fill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="hsl(162 55% 28%)" stop-opacity=".22" />
+            <stop offset="1" stop-color="hsl(162 55% 28%)" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+        <path id="chart-area" fill="url(#fill)" />
+        <path id="chart-line" fill="none" stroke="hsl(162 55% 28%)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+      </svg>
+    </section>
+
+    <section class="card">
+      <h2>نمادهای پرمعامله <span class="source-badge">داده نمایشی</span></h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>نماد</th><th>شرکت</th><th>آخرین قیمت (ریال)</th><th>تغییر</th><th>حجم</th></tr>
+          </thead>
+          <tbody id="symbols"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>نکات تحلیلی</h2>
+      <ul class="notes">
+        <li>شاخص کل پس از چند روز اصلاح، از محدوده حمایتی واکنش مثبت نشان داده است.</li>
+        <li>واگرایی شاخص کل و هم‌وزن نشان می‌دهد تمرکز خرید بیشتر روی نمادهای بزرگ است.</li>
+        <li>ادامه خروج پول حقیقی، احتیاط در خریدهای کوتاه‌مدت را ضروری می‌کند.</li>
+        <li>گروه‌های فلزات اساسی و پتروشیمی همچنان تحت تأثیر نرخ ارز و قیمت‌های جهانی هستند.</li>
+      </ul>
+    </section>
+
+
+
+    <section class="card" id="data-connection">
+      <h2>اتصال به داده‌های بازار و کدال</h2>
+      <p class="empty" style="margin-bottom:12px">این بخش از طریق یک سرویس واسط به TSETMC و کدال متصل می‌شود. آدرس سرویس را پس از استقرار backend وارد کن. برای دسترسی پایدار به کدال، سرور واسط باید از داخل ایران به منابع دسترسی داشته باشد.</p>
+      <div class="source-panel">
+        <div class="source-row">
+          <div class="fund-field"><label for="api-base">آدرس سرویس داده (Backend URL)</label><input id="api-base" type="url" placeholder="مثلاً https://your-api.example.com"></div>
+          <button id="save-api">ذخیره آدرس</button>
+          <button id="sync-data">دریافت داده</button>
+        </div>
+        <div id="source-status" class="source-status" aria-live="polite">وضعیت: هنوز به سرویس داده متصل نشده‌ای.</div>
+      </div>
+      <div id="auto-data-results" class="empty">پس از اتصال، قیمت آخرین معامله و جدیدترین اطلاعیه‌های کدال برای نماد انتخابی نمایش داده می‌شود.</div>
+      <div id="filing-results" class="filing-list"></div>
+      <p class="fund-note">شفافیت داده: قیمت از تابلوی TSETMC دریافت می‌شود؛ اطلاعیه‌ها از جست‌وجوی کدال می‌آیند. این نسخه گزارش‌ها را پیدا و لینک می‌کند، اما ارقام صورت‌های مالی را هنوز به‌صورت خودکار از فایل گزارش استخراج نمی‌کند. برای جلوگیری از نمایش عدد نادرست، EPS و نسبت‌های بنیادی فقط با داده تأییدشده محاسبه می‌شوند.</p>
+    </section>
+
+    <section class="card" id="fundamental">
+      <h2>تحلیل بنیادی شرکت‌های فولادی</h2>
+      <p class="empty" style="margin-bottom:16px">اطلاعات مالی و قیمت را از آخرین گزارش‌های کدال و تابلوی بورس وارد کن. نسبت‌ها به‌صورت خودکار محاسبه می‌شوند؛ تا پیش از ورود داده، هیچ عددی به‌عنوان واقعیت بازار نمایش داده نمی‌شود.</p>
+      <div class="fund-grid">
+        <div class="fund-field"><label for="f-symbol">نماد شرکت</label><select id="f-symbol"><option value="فولاد">فولاد – فولاد مبارکه</option><option value="فخوز">فخوز – فولاد خوزستان</option><option value="هرمز">هرمز – فولاد هرمزگان</option><option value="کاوه">کاوه – فولاد کاوه جنوب کیش</option><option value="فجهان">فجهان – جهان فولاد سیرجان</option></select></div>
+        <div class="fund-field"><label for="f-price">قیمت روز هر سهم (ریال)</label><input id="f-price" type="number" min="0" step="any" placeholder="مثلاً ۵۲۰۰۰"></div>
+        <div class="fund-field"><label for="f-eps">سود هر سهم (EPS دوازده‌ماهه، ریال)</label><input id="f-eps" type="number" step="any" placeholder="از صورت مالی"></div>
+        <div class="fund-field"><label for="f-bv">ارزش دفتری هر سهم (ریال)</label><input id="f-bv" type="number" step="any" placeholder="حقوق صاحبان سهام ÷ تعداد سهام"></div>
+        <div class="fund-field"><label for="f-revenue">درآمد عملیاتی (میلیارد ریال)</label><input id="f-revenue" type="number" min="0" step="any" placeholder="دوره مورد بررسی"></div>
+        <div class="fund-field"><label for="f-cogs">بهای تمام‌شده درآمد (میلیارد ریال)</label><input id="f-cogs" type="number" min="0" step="any" placeholder="از صورت سود و زیان"></div>
+        <div class="fund-field"><label for="f-operating">سود عملیاتی (میلیارد ریال)</label><input id="f-operating" type="number" step="any" placeholder="از صورت سود و زیان"></div>
+        <div class="fund-field"><label for="f-net">سود خالص (میلیارد ریال)</label><input id="f-net" type="number" step="any" placeholder="از صورت سود و زیان"></div>
+        <div class="fund-field"><label for="f-equity">حقوق صاحبان سهام (میلیارد ریال)</label><input id="f-equity" type="number" min="0" step="any" placeholder="از ترازنامه"></div>
+        <div class="fund-field"><label for="f-debt">بدهی‌ها (میلیارد ریال)</label><input id="f-debt" type="number" min="0" step="any" placeholder="جمع بدهی‌ها"></div>
+        <div class="fund-field"><label for="f-assets">جمع دارایی‌ها (میلیارد ریال)</label><input id="f-assets" type="number" min="0" step="any" placeholder="از ترازنامه"></div>
+        <div class="fund-field"><label for="f-shares">تعداد سهام (میلیون سهم)</label><input id="f-shares" type="number" min="0" step="any" placeholder="برای کنترل ارزش بازار"></div>
+      </div>
+      <div class="fund-actions"><button class="primary" id="calc-fund">محاسبه تحلیل بنیادی</button><button class="secondary" id="save-fund">ذخیره در جدول مقایسه</button><button class="secondary" id="clear-fund">پاک کردن ورودی‌ها</button></div>
+      <div id="fund-results" class="fund-results" aria-live="polite"><p class="empty">پس از وارد کردن اطلاعات و انتخاب «محاسبه تحلیل بنیادی»، نسبت‌ها و شاخص‌ها اینجا نمایش داده می‌شوند.</p></div>
+      <div id="fund-commentary" class="fund-analysis" hidden></div>
+      <div class="comparison-wrap">
+        <h2 style="margin-bottom:8px">مقایسه شرکت‌های واردشده</h2>
+        <p class="empty">هر شرکتی را جداگانه تکمیل و روی «ذخیره در جدول مقایسه» بزن. داده‌ها فقط در همین صفحه و تا زمان بستن یا بارگذاری مجدد آن نگهداری می‌شوند.</p>
+        <table><thead><tr><th>نماد</th><th>قیمت (ریال)</th><th>EPS</th><th>P/E</th><th>P/B</th><th>حاشیه سود خالص</th><th>ROE</th><th>بدهی / حقوق</th></tr></thead><tbody id="fund-compare"><tr><td colspan="8" class="empty">هنوز شرکتی ذخیره نشده است.</td></tr></tbody></table>
+      </div>
+      <div class="fund-note"><strong>راهنمای استفاده:</strong> برای محاسبه P/E از EPS دوازده‌ماهه و برای P/B از ارزش دفتری هر سهم استفاده کن. حاشیه سودها و ROE باید از یک دوره مالی یکسان باشند. اگر داده‌ای را نداری، خالی بگذار؛ آن نسبت محاسبه نمی‌شود. مقایسه شرکت‌ها فقط وقتی معتبرتر است که دوره گزارش و مبنای ارقام یکسان باشد.</div>
+    </section>
+
+    <p class="disclaimer">ارقام این صفحه نمونه و صرفاً برای نمایش هستند و توصیه به خرید یا فروش محسوب نمی‌شوند.</p>
+  </main>
+
+  <footer>© تحلیل بورس ایران</footer>
+
+  <script>
+    const fa = (n, opts) => Number(n).toLocaleString("fa-IR", opts);
+
+    document.getElementById("today").textContent =
+      new Date().toLocaleDateString("fa-IR", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+
+    // شمارنده متحرک برای کارت‌های خلاصه
+    document.querySelectorAll("[data-num]").forEach(el => {
+      const target = +el.dataset.num, start = performance.now(), dur = 900;
+      const step = t => {
+        const p = Math.min((t - start) / dur, 1), eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = fa(Math.round(target * eased));
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+
+    // جدول نمادها (داده نمونه)
+    const symbols = [
+      ["فولاد", "فولاد مبارکه اصفهان", 5420, 2.1, "۱۸۵ م"],
+      ["شپنا", "پالایش نفت اصفهان", 7890, -1.4, "۹۲ م"],
+      ["خودرو", "ایران خودرو", 2310, 3.8, "۴۱۰ م"],
+      ["فملی", "ملی صنایع مس ایران", 6150, 0.6, "۱۴۸ م"],
+      ["وبملت", "بانک ملت", 2980, -0.9, "۲۲۷ م"],
+    ];
+    document.getElementById("symbols").innerHTML = symbols.map(([s, n, p, c, v]) => `
+      <tr>
+        <td class="symbol">${s}</td>
+        <td>${n}</td>
+        <td>${fa(p)}</td>
+        <td class="${c >= 0 ? "up" : "down"}">${c >= 0 ? "▲" : "▼"} ${fa(Math.abs(c), { minimumFractionDigits: 1 })}٪</td>
+        <td>${v}</td>
+      </tr>`).join("");
+
+    // نمودار شاخص (داده نمونه)
+    const series = {
+      week:  [2440, 2452, 2431, 2448, 2462, 2470, 2485],
+      month: [2380, 2402, 2395, 2420, 2412, 2436, 2450, 2428, 2441, 2466, 2458, 2485],
+      year:  [1980, 2050, 2010, 2140, 2210, 2180, 2290, 2350, 2310, 2420, 2390, 2485],
+    };
+    function draw(data) {
+      const W = 600, H = 240, pad = 16;
+      const min = Math.min(...data), max = Math.max(...data);
+      // محور زمان راست‌به‌چپ: جدیدترین داده در سمت چپ
+      const pts = data.map((d, i) => [
+        W - (i / (data.length - 1)) * W,
+        H - pad - ((d - min) / (max - min || 1)) * (H - pad * 2),
+      ]);
+      const line = "M" + pts.map(p => p.map(n => n.toFixed(1)).join(",")).join(" L");
+      document.getElementById("chart-line").setAttribute("d", line);
+      document.getElementById("chart-area").setAttribute("d", `${line} L0,${H} L${W},${H} Z`);
+    }
+    document.querySelectorAll(".tabs button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tabs button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        draw(series[btn.dataset.range]);
+      });
+    });
+    draw(series.week);
+
+
+    // اتصال به backend واسط؛ آدرس در مرورگر ذخیره می‌شود.
+    const apiInput = document.getElementById('api-base');
+    const sourceStatus = document.getElementById('source-status');
+    const autoResults = document.getElementById('auto-data-results');
+    const filingResults = document.getElementById('filing-results');
+    apiInput.value = localStorage.getItem('iranMarketApiBase') || '';
+    document.getElementById('save-api').addEventListener('click', () => {
+      const base = apiInput.value.trim().replace(/\/$/, '');
+      if (!base || !/^https?:\/\//i.test(base)) { sourceStatus.className='source-status err'; sourceStatus.textContent='آدرس معتبر با https:// وارد کن.'; return; }
+      localStorage.setItem('iranMarketApiBase', base);
+      sourceStatus.className='source-status ok'; sourceStatus.textContent='آدرس سرویس ذخیره شد.';
+    });
+    document.getElementById('sync-data').addEventListener('click', async () => {
+      const base=(apiInput.value.trim() || localStorage.getItem('iranMarketApiBase') || '').replace(/\/$/,'');
+      const symbol=document.getElementById('f-symbol').value;
+      if(!base){ sourceStatus.className='source-status err'; sourceStatus.textContent='ابتدا آدرس Backend را وارد و ذخیره کن.'; return; }
+      sourceStatus.className='source-status'; sourceStatus.textContent='در حال دریافت اطلاعات بازار و کدال…';
+      autoResults.textContent='در حال ارتباط با سرویس داده…'; filingResults.innerHTML='';
+      try {
+        const r=await fetch(`${base}/api/company/${encodeURIComponent(symbol)}`, {headers:{'Accept':'application/json'}});
+        if(!r.ok) throw new Error(`خطای سرویس (${r.status})`);
+        const data=await r.json();
+        if(data.price && Number.isFinite(Number(data.price.last_price))) {
+          document.getElementById('f-price').value=Number(data.price.last_price);
+        }
+        const price=data.price ? `<div class="fund-result"><div class="k">آخرین قیمت ${data.price.currency || 'ریال'}</div><div class="v">${fmt(Number(data.price.last_price),0)}</div><div class="hint">${data.price.as_of || 'زمان دریافت نامشخص'} · منبع: TSETMC</div></div><div class="fund-result"><div class="k">حجم معاملات</div><div class="v">${fmt(Number(data.price.volume),0)}</div><div class="hint">${data.price.change_percent == null ? 'درصد تغییر ثبت نشده' : fmt(Number(data.price.change_percent))+'٪ تغییر'}</div></div>` : '<p class="empty">قیمت نماد از منبع بازار دریافت نشد.</p>';
+        autoResults.innerHTML=`<div class="fund-results">${price}</div>`;
+        const filings=Array.isArray(data.filings)?data.filings:[];
+        filingResults.innerHTML=filings.length ? filings.map(f=>`<div class="filing-item"><div><strong>${escapeHtml(f.title || 'اطلاعیه کدال')}</strong><div class="empty">${escapeHtml(f.date || '')} · ${escapeHtml(f.kind || 'اطلاعیه')}</div></div><a href="${safeUrl(f.url)}" target="_blank" rel="noopener">مشاهده در کدال ↗</a></div>`).join('') : '<p class="empty">اطلاعیه‌ای برنگشت. ممکن است دسترسی کدال از سرور محدود شده باشد.</p>';
+        sourceStatus.className='source-status ok'; sourceStatus.textContent=`دریافت انجام شد؛ منبع قیمت: ${data.sources?.market || 'TSETMC'}؛ منبع اطلاعیه: ${data.sources?.filings || 'Codal'}${data.warnings?.length ? ' — هشدار: '+data.warnings.join('؛ ') : ''}`;
+      } catch(e) {
+        sourceStatus.className='source-status err'; sourceStatus.textContent='اتصال ناموفق: '+e.message+'؛ آدرس Backend، روشن بودن سرور، CORS و دسترسی سرور به منابع را بررسی کن.';
+        autoResults.textContent='داده‌ای دریافت نشد. هیچ عدد نمونه‌ای جایگزین داده واقعی نشده است.';
+      }
+    });
+    function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+    function safeUrl(v){try{const u=new URL(v);return ['https:'].includes(u.protocol)?u.href:'#';}catch{return '#';}}
+
+    // محاسبه‌گر بنیادی: فقط بر اساس داده‌هایی که کاربر وارد می‌کند.
+    const fundIds = ['symbol','price','eps','bv','revenue','cogs','operating','net','equity','debt','assets','shares'];
+    const fundVal = id => { const raw = document.getElementById('f-'+id).value.trim(); return raw === '' ? null : Number(raw); };
+    const fmt = (v, digits=2) => v === null || !Number.isFinite(v) ? '—' : Number(v).toLocaleString('fa-IR',{maximumFractionDigits:digits});
+    let latestFund = null;
+    const calculateFund = () => {
+      const d = Object.fromEntries(fundIds.map(id => [id, id==='symbol' ? document.getElementById('f-symbol').value : fundVal(id)]));
+      const ratio = (a,b) => a === null || b === null || b === 0 ? null : a/b;
+      const pe = ratio(d.price,d.eps), pb = ratio(d.price,d.bv);
+      const gross = d.revenue !== null && d.revenue !== 0 && d.cogs !== null ? ratio(d.revenue-d.cogs,d.revenue)*100 : null;
+      const opm = ratio(d.operating,d.revenue) === null ? null : ratio(d.operating,d.revenue)*100;
+      const npm = ratio(d.net,d.revenue) === null ? null : ratio(d.net,d.revenue)*100;
+      const roe = ratio(d.net,d.equity) === null ? null : ratio(d.net,d.equity)*100;
+      const de = ratio(d.debt,d.equity);
+      const assetDebt = ratio(d.debt,d.assets) === null ? null : ratio(d.debt,d.assets)*100;
+      const metrics = [
+        ['نسبت P/E',pe,'برابر'],['نسبت P/B',pb,'برابر'],['حاشیه سود ناخالص',gross,'٪'],['حاشیه سود عملیاتی',opm,'٪'],['حاشیه سود خالص',npm,'٪'],['بازده حقوق صاحبان سهام (ROE)',roe,'٪'],['بدهی به حقوق صاحبان سهام',de,'برابر'],['نسبت بدهی به دارایی',assetDebt,'٪']
+      ];
+      document.getElementById('fund-results').innerHTML = metrics.map(([k,v,u]) => `<div class="fund-result"><div class="k">${k}</div><div class="v">${fmt(v)} ${u}</div></div>`).join('');
+      const notes=[];
+      if (d.price !== null && d.eps !== null && d.eps <= 0) notes.push('EPS صفر یا منفی است؛ نسبت P/E برای ارزش‌گذاری معمول قابل اتکا نیست.');
+      else if (pe !== null && pe > 0) notes.push(pe < 7 ? 'P/E پایین‌تر از ۷ است؛ ارزندگی را با پایداری سود، چرخه فولاد و ریسک‌ها بررسی کن.' : pe > 15 ? 'P/E بالاتر از ۱۵ است؛ انتظارات رشد و کیفیت سود را با دقت بررسی کن.' : 'P/E به‌تنهایی نه ارزندگی را ثابت می‌کند و نه گران بودن سهم را. آن را با هم‌گروهی‌ها و میانگین تاریخی مقایسه کن.');
+      if (npm !== null) notes.push(npm < 0 ? 'حاشیه سود خالص منفی است؛ شرکت در دوره انتخاب‌شده زیان خالص داشته است.' : 'حاشیه سود خالص را با دوره مشابه سال قبل و شرکت‌های هم‌گروه مقایسه کن.');
+      if (roe !== null) notes.push(roe < 0 ? 'ROE منفی است؛ بازدهی حقوق صاحبان سهام در دوره انتخاب‌شده منفی بوده است.' : 'ROE را در کنار میزان بدهی و کیفیت سود بررسی کن؛ ROE بالا همیشه نشانه کیفیت بهتر نیست.');
+      if (de !== null && de > 1.5) notes.push('بدهی نسبت به حقوق صاحبان سهام بالاست؛ هزینه مالی، سررسید بدهی و جریان نقد عملیاتی را بررسی کن.');
+      if (!notes.length) notes.push('برای تفسیر بیشتر، داده‌های قیمت، EPS، فروش، سود و ترازنامه را کامل کن.');
+      notes.push('این تفسیرها غربالگری اولیه‌اند؛ برای تصمیم نهایی، جریان نقد عملیاتی، سرمایه در گردش، طرح‌های توسعه، نرخ ارز، قیمت جهانی فولاد و کیفیت/تداوم سود نیز بررسی شود.');
+      document.getElementById('fund-commentary').hidden=false;
+      document.getElementById('fund-commentary').innerHTML='<strong>برداشت اولیه از داده‌های واردشده</strong><ul>'+notes.map(n=>`<li>${n}</li>`).join('')+'</ul>';
+      latestFund={...d,pe,pb,gross,opm,npm,roe,de};
+      return latestFund;
+    };
+    const savedFunds = new Map();
+    document.getElementById('calc-fund').addEventListener('click', calculateFund);
+    document.getElementById('save-fund').addEventListener('click', () => {
+      const d=calculateFund(); savedFunds.set(d.symbol,d);
+      document.getElementById('fund-compare').innerHTML=[...savedFunds.values()].map(x=>`<tr><td class="symbol">${x.symbol}</td><td>${fmt(x.price,0)}</td><td>${fmt(x.eps,0)}</td><td>${fmt(x.pe)}</td><td>${fmt(x.pb)}</td><td>${fmt(x.npm)}٪</td><td>${fmt(x.roe)}٪</td><td>${fmt(x.de)}x</td></tr>`).join('');
+    });
+    document.getElementById('clear-fund').addEventListener('click',()=>{
+      fundIds.filter(id=>id!=='symbol').forEach(id=>document.getElementById('f-'+id).value='');
+      document.getElementById('fund-results').innerHTML='<p class="empty">ورودی‌ها پاک شدند. اطلاعات جدید را وارد کن.</p>';
+      document.getElementById('fund-commentary').hidden=true; latestFund=null;
+    });
+
+  </script>
+</body>
+</html>
